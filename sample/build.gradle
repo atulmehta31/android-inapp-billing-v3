@@ -1,0 +1,81 @@
+plugins {
+    id 'com.google.android.libraries.mapsplatform.secrets-gradle-plugin'
+}
+apply plugin: 'com.android.application'
+
+// Read Play license key from local.properties (never checked in). An empty
+// placeholder lets the build succeed; MainActivity will fail at runtime without
+// a real key. Developers: put `licenceKey=<your key>` in local.properties.
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+def playLicenceKey = localProps.getProperty('licenceKey', '')
+
+// Tolerate a value that is already wrapped in quotes. This field is re-quoted
+// below when emitted into BuildConfig, so a stored `""` would become `""""` --
+// which javac parses as a malformed text block rather than an empty string.
+if (playLicenceKey.length() >= 2 && playLicenceKey.startsWith('"') && playLicenceKey.endsWith('"')) {
+    playLicenceKey = playLicenceKey.substring(1, playLicenceKey.length() - 1)
+}
+
+dependencies {
+    implementation project(':library')
+//    implementation fileTree(dir: 'libs', include: '*.jar')
+//    implementation 'com.anjlab.android.iab.v3:library:2.1.0'
+    implementation 'androidx.annotation:annotation:1.3.0'
+}
+
+android {
+    namespace 'com.anjlab.android.iab.v3.sample2'
+
+    defaultConfig {
+        versionCode 6
+        versionName '6.0'
+        minSdkVersion 23
+        targetSdkVersion 35
+        compileSdk = 35
+        buildToolsVersion = '35.0.0'
+
+        buildConfigField "String", "licenceKey", "\"${playLicenceKey}\""
+    }
+
+    // AGP 8.x disables BuildConfig generation by default.
+    buildFeatures {
+        buildConfig true
+    }
+
+    sourceSets.main {
+        manifest.srcFile 'AndroidManifest.xml'
+        java.srcDir 'src'
+        resources.srcDir 'src'
+        res.srcDir 'res'
+    }
+
+    signingConfigs {
+        release
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    if (project.hasProperty('keyStoreFile')) {
+        android.signingConfigs.release.storeFile = file(keyStoreFile)
+    }
+
+    if (project.hasProperty('keyStorePassword')) {
+        android.signingConfigs.release.storePassword = keyStorePassword
+    }
+
+    if (project.hasProperty('keyStoreKeyAlias')) {
+        android.signingConfigs.release.keyAlias = keyStoreKeyAlias
+    }
+
+    if (project.hasProperty('keyStoreKeyPassword')) {
+        android.signingConfigs.release.keyPassword = keyStoreKeyPassword
+    }
+}
